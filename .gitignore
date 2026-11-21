@@ -164,3 +164,6 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Terraform: diretório de providers/módulos baixados
+.terraform/
