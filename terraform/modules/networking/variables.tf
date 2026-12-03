@@ -1,3 +1,4 @@
+# TODO: Revise os CIDRs das subnets se necessário
 variable "vpc_cidr" {
   description = "Bloco CIDR da VPC"
   type        = string

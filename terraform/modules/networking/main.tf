@@ -1,3 +1,4 @@
+# TODO: Ajuste ssh_allowed_cidr para o seu IP antes de aplicar
 data "aws_availability_zones" "available" {
   state = "available"
 }

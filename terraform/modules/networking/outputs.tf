@@ -1,3 +1,4 @@
+# TODO: Adicione outputs extras se precisar expor mais atributos da rede
 output "vpc_id" {
   description = "ID da VPC"
   value       = aws_vpc.this.id
