@@ -31,7 +31,7 @@ EOF
 cat > /opt/moodle/docker-compose.yml <<'COMPOSE'
 services:
   moodle:
-    image: bitnami/moodle:4
+    image: oksigenia/moodle:latest
     ports:
       - "80:8080"
     env_file:
