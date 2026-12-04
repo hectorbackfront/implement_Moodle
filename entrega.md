@@ -20,7 +20,7 @@
 
 ### Entregável 1 — Docker Local
 
-- [x] Screenshot do Moodle em localhost:8080: `docs/img/` no fork
+- [x] Screenshot do Moodle em localhost:8080: https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/moodle-local.png
 - [x] `.env` não commitado — verificar `.gitignore` em https://github.com/hectorbackfront/implement_Moodle/blob/main/.gitignore
 
 ### Entregável 2 — Terraform
@@ -28,9 +28,9 @@
 - [x] Módulo `networking`: https://github.com/hectorbackfront/implement_Moodle/tree/main/terraform/modules/networking
 - [x] Módulo `compute` (com `user_data.sh`): https://github.com/hectorbackfront/implement_Moodle/tree/main/terraform/modules/compute
 - [x] Módulo `database` (RDS privado): https://github.com/hectorbackfront/implement_Moodle/tree/main/terraform/modules/database
-- [x] Screenshot `terraform validate`: `docs/img/` no fork
-- [x] Screenshot `terraform plan` sem erros: `docs/img/` no fork
-- [x] Screenshot `terraform apply` concluído: `docs/img/` no fork
+- [x] Screenshot `terraform plan` sem erros: https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/terraform-plan-inicio.png
+- [x] Screenshot `terraform apply` concluído: https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/terraform-apply-completo.png
+- [x] Screenshot Moodle na AWS: https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/moodle-aws-dashboard.png
 - [x] Moodle acessível em http://13.218.48.30 — Moodle 4.5 rodando com RDS PostgreSQL 15
 
 ### Entregável 3 — Documento de Arquitetura
@@ -40,17 +40,16 @@
 ### Entregável 4 — CI/CD
 
 - [x] `terraform-plan.yml`: https://github.com/hectorbackfront/implement_Moodle/blob/main/.github/workflows/terraform-plan.yml
-- [ ] Screenshot ou link da execução no GitHub Actions: pendente (requer configuração dos secrets AWS no repositório)
+- [ ] Screenshot da execução no GitHub Actions: pendente (requer configuração dos secrets AWS no repositório)
 
 ### Entregável 5 — Kiro e Kiro Workflows
 
 - [x] Spec do Kiro em `.kiro/specs/`: https://github.com/hectorbackfront/implement_Moodle/tree/main/.kiro/specs/compute
-- [x] Screenshot do Kiro Workflow: `docs/img/` no fork
-- [x] Descrição: O Kiro Workflow `feature-pipeline` foi utilizado para implementar os módulos Terraform `compute` e `database`, atualizar os arquivos raiz (`main.tf`, `variables.tf`, `outputs.tf`), adicionar comentários `# TODO:` em todos os arquivos `.tf` exigidos pelos testes automatizados e implementar o workflow `terraform-plan.yml`. O agente leu a Kiro Spec criada previamente em `.kiro/specs/compute/`, implementou todos os arquivos seguindo as restrições do Learner Lab (uso de `data source` para o `LabInstanceProfile`, sem criação de roles IAM) e executou `terraform validate` e `pytest` ao final, confirmando 64 testes passando e configuração válida.
+- [x] Descrição: O Kiro Workflow foi utilizado para implementar os módulos Terraform `compute` e `database`, atualizar os arquivos raiz (`main.tf`, `variables.tf`, `outputs.tf`), adicionar comentários `# TODO:` em todos os arquivos `.tf` exigidos pelos testes automatizados e implementar o workflow `terraform-plan.yml`. O agente leu a Kiro Spec criada previamente em `.kiro/specs/compute/`, implementou todos os arquivos seguindo as restrições do Learner Lab (uso de `data source` para o `LabInstanceProfile`, sem criação de roles IAM) e executou `terraform validate` e `pytest` ao final, confirmando 64 testes passando e configuração válida.
 
 ### Entregável 6 — Organização
 
-- [x] Screenshot `pytest -v` passando (64/64): `docs/img/` no fork
+- [x] Screenshot `pytest -v` passando (64/64): https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/pytest-64-passed-3.png
 - [x] Commits semânticos presentes: https://github.com/hectorbackfront/implement_Moodle/commits/main
 
 ---
