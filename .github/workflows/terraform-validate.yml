@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     # Só executa se o arquivo terraform/versions.tf existir, pois os alunos
     # precisam criar o diretório terraform/ como parte do desafio.
-    if: ${{ hashFiles('terraform/versions.tf') != '' }}
+    if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
     steps:
       # Faz o checkout do repositório para que o runner tenha acesso ao código
