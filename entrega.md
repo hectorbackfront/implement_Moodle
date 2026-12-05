@@ -40,7 +40,8 @@
 ### Entregável 4 — CI/CD
 
 - [x] `terraform-plan.yml`: https://github.com/hectorbackfront/implement_Moodle/blob/main/.github/workflows/terraform-plan.yml
-- [ ] Screenshot da execução no GitHub Actions: pendente (requer configuração dos secrets AWS no repositório)
+- [x] Screenshot execução no GitHub Actions: https://github.com/hectorbackfront/implement_Moodle/blob/main/docs/img/github-actions-terraform-plan-steps.png
+- [x] Link direto para o run: https://github.com/hectorbackfront/implement_Moodle/actions
 
 ### Entregável 5 — Kiro e Kiro Workflows
 
