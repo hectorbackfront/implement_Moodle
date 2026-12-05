@@ -44,7 +44,7 @@ jobs:
       - name: Terraform Plan
         run: |
           terraform plan -no-color -input=false \
-            -var="ssh_allowed_cidr=0.0.0.0/0" \
+            -var="ssh_allowed_cidr=10.0.0.1/32" \
             -var="public_key=placeholder" \
             -var="db_password=placeholder" \
             -out=tfplan 2>&1 | tee plan_output.txt
