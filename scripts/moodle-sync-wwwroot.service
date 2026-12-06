@@ -1,0 +1,16 @@
+# Instalação na EC2 (uma vez):
+#   sudo install -m 755 sync-wwwroot.sh /opt/moodle/sync-wwwroot.sh
+#   sudo cp moodle-sync-wwwroot.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable moodle-sync-wwwroot
+[Unit]
+Description=Ajusta o wwwroot do Moodle para o IP publico atual da EC2
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/moodle/sync-wwwroot.sh --dir /opt/moodle
+
+[Install]
+WantedBy=multi-user.target
