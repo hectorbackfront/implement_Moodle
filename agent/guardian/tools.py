@@ -28,9 +28,15 @@ class Finding:
 _SECRET_PATTERNS = [
     (re.compile(r"\b(AKIA|ASIA)[A-Z0-9]{16}\b"), "chave de acesso AWS"),
     (re.compile(r"aws_secret_access_key\s*=\s*\S{20,}", re.I), "aws_secret_access_key"),
-    (re.compile(r"-----BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY-----"), "chave privada"),
+    (re.compile(r"-----BEGIN (RSA |OPENSSH |EC )?PRIVATE KEY-----"), "chave privada"),  # guardian:ignore (padrão da regra)
     (re.compile(r"(PASSWORD|SENHA)\s*[=:]\s*(?!changeme|\*+|\$\{|<|placeholder)[^\s\"']{6,}", re.I), "senha em texto"),
 ]
+# Linhas com esta marca são ignoradas pelas regras de conteúdo (como o
+# "# noqa" do Python): use só quando o padrão é proposital, por exemplo o
+# próprio código das regras ou fixtures de teste. Não vale para arquivos
+# proibidos (FORBIDDEN_FILE), que são bloqueados sempre.
+IGNORE_MARKER = "guardian:ignore"
+
 _FORBIDDEN_FILES = re.compile(r"(^|/)(terraform\.tfstate(\.backup)?|[^/]*\.tfvars|\.env)$")
 _CODE_FILE = re.compile(r"\.(py|js|ts|sh)$")
 _TEST_FILE = re.compile(r"(^|/)tests?/|\.test\.js$|(^|/)test_[^/]*\.py$")
@@ -60,7 +66,7 @@ def analyze_pr(diff_text, large_pr_lines=500):
     findings = []
 
     for path, change in files.items():
-        added = change["added"]
+        added = [line for line in change["added"] if IGNORE_MARKER not in line]
 
         if _FORBIDDEN_FILES.search(path):
             findings.append(Finding("FORBIDDEN_FILE", "high", path, "arquivo que nunca deve ser versionado (state, tfvars ou .env)"))
@@ -84,7 +90,7 @@ def analyze_pr(diff_text, large_pr_lines=500):
                     findings.append(Finding("PUBLIC_DB", "high", path, "banco exposto à internet", line.strip()))
 
         for line in added:
-            if re.search(r"image:\s*\S+:latest\b|FROM\s+\S+:latest\b", line):
+            if re.search(r"image:\s*\S+:latest\b|FROM\s+\S+:latest\b", line):  # guardian:ignore (padrão da regra)
                 findings.append(Finding("LATEST_TAG", "medium", path, "tag :latest impede rollback previsível; use uma versão fixa", line.strip()))
 
         if path.startswith(".github/workflows/"):

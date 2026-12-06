@@ -49,6 +49,8 @@ Em uma conta AWS com acesso ao Bedrock, o mesmo código passa a usar o modelo se
 
 Risco alto faz o check do PR falhar.
 
+**Exceções:** uma linha com a marca `guardian:ignore` é ignorada pelas regras de conteúdo (como o `# noqa` do Python). Serve para casos propositais, como o próprio padrão de uma regra. Não vale para `FORBIDDEN_FILE`: state, tfvars e `.env` são bloqueados sempre. A marca nasceu de um caso real: no primeiro PR que levou estas aulas para o `main`, o Guardian bloqueou o próprio PR acusando o padrão `PRIVATE KEY` do seu teste e o `:latest` da sua regra.
+
 ## Uso
 
 ```bash

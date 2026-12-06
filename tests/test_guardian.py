@@ -11,8 +11,11 @@ from agent.guardian import tools
 from agent.guardian.__main__ import main
 from agent.guardian.agent import DevOpsGuardian, format_drift, format_review
 
-# Chave no formato AWS, mas inventada (nunca use uma chave real em teste)
+# Valores no formato real, mas inventados e montados por partes, para o
+# próprio Guardian não acusar este arquivo (nunca use segredo real em teste)
 FAKE_KEY_ID = "ASIA" + "FAKEKEYFORTESTS0"
+FAKE_PEM_HEADER = "-----BEGIN RSA " + "PRIVATE KEY-----"
+LATEST_IMAGE = "    image: oksigenia/moodle:" + "latest"
 
 
 def diff_of(path, added=(), removed=()):
@@ -35,14 +38,14 @@ def test_parse_unified_diff_separates_files_and_lines():
     "diff,rule,risk",
     [
         (diff_of("cfg.sh", [f"export KEY={FAKE_KEY_ID}"]), "SECRET", "high"),
-        (diff_of("x.pem", ["-----BEGIN RSA PRIVATE KEY-----"]), "SECRET", "high"),
+        (diff_of("x.pem", [FAKE_PEM_HEADER]), "SECRET", "high"),
         (diff_of("terraform/terraform.tfstate", ["{}"]), "FORBIDDEN_FILE", "high"),
         (diff_of("docker/.env", ["A=1"]), "FORBIDDEN_FILE", "high"),
         (diff_of("terraform/modules/compute/user_data.sh", ["echo oi"]), "EC2_RESTART", "high"),
         (diff_of("terraform/modules/database/main.tf", ["publicly_accessible = true"]), "PUBLIC_DB", "high"),
         (diff_of("terraform/modules/networking/main.tf", ['cidr_blocks = ["0.0.0.0/0"]']), "OPEN_CIDR", "medium"),
         (diff_of("terraform/modules/database/main.tf", ["skip_final_snapshot = true"]), "DESTRUCTIVE_SETTING", "medium"),
-        (diff_of("docker/docker-compose.yml", ["    image: oksigenia/moodle:latest"]), "LATEST_TAG", "medium"),
+        (diff_of("docker/docker-compose.yml", [LATEST_IMAGE]), "LATEST_TAG", "medium"),
         (diff_of("scripts/deploy.sh", ["echo novo"]), "NO_TESTS", "low"),
     ],
 )
@@ -50,6 +53,25 @@ def test_analyze_pr_rules(diff, rule, risk):
     result = tools.analyze_pr(diff)
     assert rule in rules(result)
     assert result["risk"] == risk
+
+
+def test_ignore_marker_skips_content_rules_but_not_forbidden_files():
+    marked = diff_of("cfg.sh", [f"KEY={FAKE_KEY_ID}  # guardian:ignore"])
+    assert "SECRET" not in rules(tools.analyze_pr(marked))
+    forbidden = diff_of("docker/.env", ["A=1  # guardian:ignore"])
+    assert "FORBIDDEN_FILE" in rules(tools.analyze_pr(forbidden))
+
+
+def test_guardian_does_not_flag_its_own_source():
+    from pathlib import Path
+
+    root = Path(__file__).parent.parent
+    diff = "".join(
+        diff_of(str(p.relative_to(root)), p.read_text(encoding="utf-8").splitlines())
+        for p in [root / "agent" / "guardian" / "tools.py", Path(__file__)]
+    )
+    found = {f["rule"] for f in tools.analyze_pr(diff)["findings"] if f["severity"] in ("high", "medium")}
+    assert found == set(), f"o Guardian acusou o próprio código: {found}"
 
 
 def test_placeholder_password_is_not_a_secret():
