@@ -1,0 +1,10 @@
+[Unit]
+Description=Roda o watchdog do Moodle a cada 30 segundos
+
+[Timer]
+OnBootSec=60s
+OnUnitActiveSec=30s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
