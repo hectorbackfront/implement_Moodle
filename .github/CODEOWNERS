@@ -1,0 +1,14 @@
+# Quem precisa aprovar mudanças em cada parte do repositório (Aula 14).
+# Com a branch protection "Require review from Code Owners" ligada, o PR
+# só entra no main depois da aprovação do dono listado aqui.
+
+# Padrão: tudo passa pelo responsável do projeto
+*                                   @hectorbackfront
+
+# Infraestrutura e pipelines: mudanças aqui afetam o ambiente na AWS
+/terraform/                         @hectorbackfront
+/.github/workflows/                 @hectorbackfront
+/scripts/deploy*.sh                 @hectorbackfront
+
+# Documento eliminatório da prova: não pode ser alterado sem revisão
+/docs/architecture-design.md        @hectorbackfront
