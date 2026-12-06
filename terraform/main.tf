@@ -40,3 +40,10 @@ module "monitoring" {
   enable_bedrock   = var.enable_bedrock
   bedrock_model_id = var.bedrock_model_id
 }
+
+# Aula 13 — repositório ECR do microserviço moodle-notifier
+module "registry_notifier" {
+  source = "./modules/registry"
+
+  repository_name = "moodle-notifier"
+}

@@ -59,3 +59,8 @@ output "alarm_names" {
   description = "Alarmes do CloudWatch criados para o Moodle"
   value       = module.monitoring.alarm_names
 }
+
+output "notifier_ecr_url" {
+  description = "Repositório ECR do microserviço moodle-notifier"
+  value       = module.registry_notifier.repository_url
+}
