@@ -16,6 +16,10 @@
 #   .deploy/last_good_image   imagem que passou no último health check
 #   .deploy/history.log       histórico de deploys e rollbacks
 #
+# Integração (Aula 13): se NOTIFY_URL estiver definida (ex.: http://localhost:3001),
+# cada etapa vira um evento no microserviço moodle-notifier (POST /events).
+# NOTIFIER_TOKEN, se definido, vai no header X-Notifier-Token.
+#
 # Códigos de saída: 0 = deploy ok | 1 = falhou e o rollback restaurou o serviço
 #                   2 = falhou e o rollback também falhou (escalar: RB-03)
 # =============================================================================
@@ -58,6 +62,20 @@ mkdir -p "$STATE_DIR"
 ts()  { date -u +%Y-%m-%dT%H:%M:%SZ; }
 log() { echo "[$(ts)] $*" | tee -a "$HISTORY"; }
 compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
+
+# Envia um evento ao moodle-notifier. Nunca derruba o deploy: se o notifier
+# estiver fora, só registra o aviso no histórico.
+notify() {
+  local type="$1" severity="$2" message="$3" metadata="${4:-}"
+  [[ -n "$metadata" ]] || metadata='{}'
+  [[ -n "${NOTIFY_URL:-}" ]] || return 0
+  local payload
+  payload=$(printf '{"type":"%s","source":"deploy.sh","severity":"%s","message":"%s","metadata":%s}' \
+    "$type" "$severity" "$message" "$metadata")
+  curl -sf -o /dev/null --max-time 3 -X POST "${NOTIFY_URL%/}/events" \
+    -H 'Content-Type: application/json' -H "X-Notifier-Token: ${NOTIFIER_TOKEN:-}" \
+    -d "$payload" || echo "[$(ts)] aviso: notifier indisponível em $NOTIFY_URL" >> "$HISTORY"
+}
 
 # Lê a imagem atual do serviço (primeira linha "image:" dentro do bloco do serviço)
 current_image() {
@@ -124,9 +142,11 @@ rollback_to() {
   if wait_healthy "$img"; then
     local mttr=$(( $(date +%s) - started ))
     log "ROLLBACK OK: serviço restaurado em $img | MTTR=${mttr}s"
+    notify ROLLBACK_OK P2 "servico restaurado em $img" "{\"image\":\"$img\",\"mttrSeconds\":$mttr}"
     return 0
   fi
   log "ROLLBACK FALHOU: $img também não respondeu. Escalar (docs/runbooks/RB-03-deploy-com-falha.md)"
+  notify ROLLBACK_FAILED P1 "rollback para $img falhou, Moodle fora do ar" "{\"image\":\"$img\"}"
   return 1
 }
 
@@ -145,15 +165,18 @@ PREVIOUS=$(current_image)
 ROLLBACK_TARGET=$(cat "$LAST_GOOD")
 
 log "DEPLOY iniciado: $PREVIOUS -> $IMAGE (rollback para: $ROLLBACK_TARGET)"
+notify DEPLOY_STARTED INFO "deploy de $IMAGE iniciado" "{\"from\":\"$PREVIOUS\",\"to\":\"$IMAGE\"}"
 switch_to "$IMAGE"
 
 if wait_healthy "$IMAGE"; then
   echo "$IMAGE" > "$LAST_GOOD"
   log "DEPLOY OK: $IMAGE saudável em $URL"
+  notify DEPLOY_OK INFO "$IMAGE saudavel" "{\"image\":\"$IMAGE\"}"
   exit 0
 fi
 
 FAILED_AT=$(date +%s)
 log "DEPLOY FALHOU: $IMAGE não ficou saudável (imagem rodando: $(running_image))"
+notify DEPLOY_FAILED P2 "$IMAGE nao passou no health check" "{\"image\":\"$IMAGE\"}"
 compose logs --tail=20 "$SERVICE" 2>&1 | sed 's/^/    /' | tee -a "$HISTORY" || true
 rollback_to "$ROLLBACK_TARGET" "$FAILED_AT" && exit 1 || exit 2

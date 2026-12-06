@@ -57,3 +57,10 @@ fi
 # Recria o contêiner para o entrypoint gerar o config.php com o novo wwwroot
 docker compose -f "$DIR/docker-compose.yml" up -d --force-recreate
 log "WWWROOT: contêiner recriado com $WANTED"
+
+# Integração com o moodle-notifier (Aula 13), se configurado
+if [[ -n "${NOTIFY_URL:-}" ]]; then
+  curl -s -o /dev/null --max-time 3 -X POST "${NOTIFY_URL%/}/events" \
+    -H 'Content-Type: application/json' -H "X-Notifier-Token: ${NOTIFIER_TOKEN:-}" \
+    -d "{\"type\":\"WWWROOT_CHANGED\",\"source\":\"sync-wwwroot.sh\",\"severity\":\"P2\",\"message\":\"wwwroot corrigido para $WANTED\",\"metadata\":{\"from\":\"$CURRENT\",\"to\":\"$WANTED\"}}" || true
+fi
