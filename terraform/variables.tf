@@ -39,3 +39,21 @@ variable "db_password" {
   type        = string
   sensitive   = true
 }
+
+variable "alert_email" {
+  description = "E-mail que recebe os alertas do CloudWatch (vazio = sem e-mail)"
+  type        = string
+  default     = ""
+}
+
+variable "enable_bedrock" {
+  description = "Liga a análise por IA (Bedrock) na Lambda de AIOps"
+  type        = bool
+  default     = true
+}
+
+variable "bedrock_model_id" {
+  description = "Modelo do Bedrock usado pela Lambda de AIOps"
+  type        = string
+  default     = "amazon.nova-micro-v1:0"
+}

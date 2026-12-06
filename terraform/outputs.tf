@@ -44,3 +44,18 @@ output "db_port" {
   description = "Porta do RDS PostgreSQL"
   value       = module.database.db_port
 }
+
+output "alerts_sns_topic_arn" {
+  description = "Tópico SNS que recebe os alarmes do Moodle"
+  value       = module.monitoring.sns_topic_arn
+}
+
+output "aiops_lambda_name" {
+  description = "Lambda que analisa os alarmes (logs em /aws/lambda/<nome>)"
+  value       = module.monitoring.aiops_lambda_name
+}
+
+output "alarm_names" {
+  description = "Alarmes do CloudWatch criados para o Moodle"
+  value       = module.monitoring.alarm_names
+}

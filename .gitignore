@@ -167,3 +167,8 @@ vite.config.ts.timestamp-*
 
 # Terraform: diretório de providers/módulos baixados
 .terraform/
+
+# Pacote da Lambda gerado pelo Terraform (archive_file)
+terraform/modules/monitoring/lambda/*.zip
+__pycache__/
+.tmp/

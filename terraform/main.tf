@@ -29,3 +29,14 @@ module "compute" {
   db_user     = module.database.db_user
   db_password = var.db_password
 }
+
+# Aula 12 — alarmes do CloudWatch, detecção de anomalia e Lambda de AIOps
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  instance_id      = module.compute.instance_id
+  db_identifier    = module.database.db_identifier
+  alert_email      = var.alert_email
+  enable_bedrock   = var.enable_bedrock
+  bedrock_model_id = var.bedrock_model_id
+}
