@@ -1,0 +1,31 @@
+{
+  "title": "Reboot/reinício do RDS derruba o Moodle por alguns segundos",
+  "source": "Game Day de 06/12/2026, experimento E5 (docs/evidencias/aula-14/gameday-2026-12-06.md)",
+  "severity": "P2",
+  "triggers": [
+    "Página de login do Moodle com erro de banco por alguns segundos",
+    "Evento do RDS `DB instance shutdown` (aws rds describe-events)",
+    "Manutenção do RDS, reboot manual ou fim/início de sessão do Learner Lab"
+  ],
+  "diagnosis": [
+    {"description": "Ver os eventos recentes do RDS (o evento pode chegar com atraso de alguns segundos)", "command": "aws rds describe-events --source-type db-instance --source-identifier moodle-db --duration 30"},
+    {"description": "Checar o Moodle do ponto de vista do usuário (formulário de login)", "command": "curl -s http://<ip>/login/index.php | grep -c 'name=\"username\"'"},
+    {"description": "Não confiar só no status do painel: no Game Day o RDS ainda mostrava `rebooting` mais de 1 minuto depois de o Moodle já ter voltado"}
+  ],
+  "actions": [
+    "Se foi reboot/manutenção: aguardar. No Game Day o Moodle voltou sozinho em 16 s (o banco ficou fora ~7 s), sem reiniciar o contêiner.",
+    "Se passar de 5 min: seguir o RB-02 (banco indisponível).",
+    "Comunicar aos usuários se acontecer em horário de aula."
+  ],
+  "feature_flag": "Não se aplica: o Moodle não funciona sem o banco. Para manutenções planejadas, ligar o modo manutenção antes (`php admin/cli/maintenance.php --enable`) para os usuários verem uma mensagem em vez de erro.",
+  "verification": [
+    "Formulário de login aparece 3 vezes seguidas",
+    "`aws rds describe-db-instances` mostra `available`",
+    "Nenhum erro de banco nos logs do contêiner: `sudo docker compose logs --since 10m moodle | grep -i database`"
+  ],
+  "escalation": [
+    "Mais de 5 min fora: P1, seguir RB-02 e acionar o responsável da infraestrutura",
+    "Se acontecer com frequência: avaliar Multi-AZ (TD-07 em docs/tech-debt.md)"
+  ],
+  "evidence": "E5: falha injetada 13:32:26, primeira falha 13:32:35, recuperação estável 13:32:42 (RTO 16 s). Eventos AWS: shutdown 13:32:34, restarted 13:32:48."
+}

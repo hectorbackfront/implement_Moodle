@@ -1,0 +1,113 @@
+# Contrato das action groups do DevOps Guardian para um Amazon Bedrock Agent.
+# Cada operação corresponde a uma função de agent/guardian/tools.py; a Lambda
+# do action group só precisa desserializar o corpo e chamar a função.
+# No Learner Lab o Agent não pôde ser criado (sem bedrock:* e sem criar role);
+# o mesmo contrato é usado localmente pelo loop de tool use em agent.py.
+openapi: 3.0.0
+info:
+  title: DevOps Guardian Actions
+  version: 1.0.0
+  description: Ações de governança do projeto Moodle (revisão de PR, drift, runbooks).
+paths:
+  /analyze-pr:
+    post:
+      operationId: analyze_pr
+      summary: Aponta riscos de um git diff
+      description: Detecta segredos, arquivos proibidos, mudanças que reiniciam a EC2, CIDR aberto, tag latest e falta de testes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [diff]
+              properties:
+                diff:
+                  type: string
+                  description: Saída de git diff (formato unificado)
+      responses:
+        "200":
+          description: Risco geral e achados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  risk: { type: string, enum: [high, medium, low, none] }
+                  files_changed: { type: integer }
+                  lines_added: { type: integer }
+                  findings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        rule: { type: string }
+                        severity: { type: string, enum: [high, medium, low, info] }
+                        file: { type: string }
+                        message: { type: string }
+                        line: { type: string }
+  /detect-drift:
+    post:
+      operationId: detect_drift
+      summary: Detecta drift e mudanças destrutivas em um plano do Terraform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan]
+              properties:
+                plan:
+                  type: object
+                  description: Saída de terraform show -json <arquivo-do-plano>
+      responses:
+        "200":
+          description: Situação da infraestrutura
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [in_sync, pending_changes, drift_detected, destructive_changes] }
+                  severity: { type: string }
+                  drift: { type: array, items: { type: object } }
+                  planned: { type: object }
+  /generate-runbook:
+    post:
+      operationId: generate_runbook
+      summary: Gera um runbook no template do projeto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [incident]
+              properties:
+                incident:
+                  type: object
+                  required: [title]
+                  properties:
+                    title: { type: string }
+                    severity: { type: string }
+                    triggers: { type: array, items: { type: string } }
+                    diagnosis:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          description: { type: string }
+                          command: { type: string }
+                    actions: { type: array, items: { type: string } }
+                    verification: { type: array, items: { type: string } }
+                    escalation: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Runbook em markdown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  markdown: { type: string }
