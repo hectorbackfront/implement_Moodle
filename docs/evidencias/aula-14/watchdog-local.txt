@@ -1,0 +1,10 @@
+== contêiner de teste com restart: always
+notifier: running
+== docker kill (igual ao E2)
+5 s depois, sem watchdog: exited
+== watchdog
+   [2026-12-06T16:34:06Z] WATCHDOG: religando notifier em <repo>/.tmp/wd
+depois do watchdog: running
+== com .maintenance (parada intencional)
+   watchdog: <repo>/.tmp/wd em manutenção, ignorado
+continua: exited

@@ -1,0 +1,126 @@
+# CI do microserviço moodle-notifier (Aula 13)
+#   lint -> testes (cobertura mínima 80%) -> build + smoke test da imagem -> push no ECR
+#
+# O push precisa dos secrets AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY e
+# AWS_SESSION_TOKEN. No Learner Lab eles expiram a cada sessão: se estiverem
+# vencidos, o job de push avisa e para, sem marcar lint/teste/build como falhos.
+# TODO: Trocar as chaves estáticas por OIDC (aws-actions + role) numa conta AWS comum
+
+name: Notifier CI
+
+on:
+  push:
+    paths:
+      - "services/moodle-notifier/**"
+      - ".github/workflows/notifier-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "services/moodle-notifier/**"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: services/moodle-notifier
+
+jobs:
+  lint-test:
+    name: Lint e testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: services/moodle-notifier/package-lock.json
+
+      # Instala exatamente o que está no package-lock.json
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (ESLint)
+        run: npm run lint
+
+      # O jest falha se a cobertura de linhas ficar abaixo de 80%
+      - name: Testes com cobertura
+        run: npm test
+        env:
+          NODE_ENV: test
+
+  build:
+    name: Build e smoke test da imagem
+    needs: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: docker build --build-arg APP_VERSION=${GITHUB_SHA::7} -t moodle-notifier:${GITHUB_SHA::7} .
+
+      # Sobe o contêiner e espera o HEALTHCHECK do Dockerfile ficar healthy
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke -p 3001:3001 moodle-notifier:${GITHUB_SHA::7}
+          for i in $(seq 1 20); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' smoke)" = healthy ] && break
+            sleep 2
+          done
+          docker inspect -f 'health={{.State.Health.Status}} user={{.Config.User}}' smoke
+          curl -sf http://localhost:3001/health
+          test "$(docker inspect -f '{{.Config.User}}' smoke)" = node
+
+      - name: Salvar imagem para o job de push
+        run: docker save moodle-notifier:${GITHUB_SHA::7} | gzip > /tmp/image.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: notifier-image
+          path: /tmp/image.tar.gz
+          retention-days: 1
+
+  push-ecr:
+    name: Push para o Amazon ECR
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: notifier-image
+          path: /tmp
+
+      - name: Configurar credenciais AWS
+        id: creds
+        continue-on-error: true
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Credenciais vencidas?
+        if: steps.creds.outcome != 'success'
+        working-directory: .
+        run: |
+          echo "::warning::Credenciais do Learner Lab ausentes ou vencidas: push no ECR pulado. Atualize os secrets AWS_* e rode de novo (workflow_dispatch)."
+          echo "## Push no ECR pulado: credenciais vencidas" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Login no ECR
+        id: ecr
+        if: steps.creds.outcome == 'success'
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # Tag imutável = SHA do commit; é ela que o deploy.sh usa para rollback
+      - name: Tag e push
+        if: steps.creds.outcome == 'success'
+        working-directory: .
+        run: |
+          IMAGE="${{ steps.ecr.outputs.registry }}/moodle-notifier:${GITHUB_SHA::7}"
+          docker load < /tmp/image.tar.gz
+          docker tag moodle-notifier:${GITHUB_SHA::7} "$IMAGE"
+          docker push "$IMAGE"
+          echo "## Imagem publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$IMAGE\`" >> "$GITHUB_STEP_SUMMARY"

@@ -19,3 +19,8 @@ output "db_user" {
   description = "Database master username"
   value       = aws_db_instance.this.username
 }
+
+output "db_identifier" {
+  description = "RDS instance identifier (used by CloudWatch alarms)"
+  value       = aws_db_instance.this.identifier
+}

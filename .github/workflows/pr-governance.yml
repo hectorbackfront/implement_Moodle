@@ -1,0 +1,64 @@
+# Governança de Pull Requests (Aula 14)
+# Bloqueia o PR se o título ou os commits fugirem do Conventional Commits, ou
+# se algum arquivo proibido (state, tfvars, .env, chaves) entrar no diff.
+# TODO: Marcar "PR Governance" como status check obrigatório na branch protection do main
+
+name: PR Governance
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+env:
+  CONVENTIONAL: '^(feat|fix|docs|test|ci|refactor|chore|perf|revert)(\([a-z0-9._-]+\))?!?: .{3,}'
+
+jobs:
+  governance:
+    name: PR Governance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout com histórico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # O título vira a mensagem do squash merge, por isso também segue o padrão
+      - name: Título do PR no padrão Conventional Commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$TITLE" =~ $CONVENTIONAL ]]; then
+            echo "ok: $TITLE"
+          else
+            echo "::error::Título fora do padrão: '$TITLE'. Use tipo(escopo): descrição (ver CONTRIBUTING.md)"
+            exit 1
+          fi
+
+      # Commits de merge automáticos ficam de fora da verificação
+      - name: Commits no padrão Conventional Commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bad=0
+          while IFS= read -r subject; do
+            [[ "$subject" =~ ^Merge\  ]] && continue
+            if [[ "$subject" =~ $CONVENTIONAL ]]; then echo "ok:   $subject"; else echo "::error::fora do padrão: $subject"; bad=1; fi
+          done < <(git log --format=%s "$BASE..$HEAD")
+          exit $bad
+
+      - name: Nenhum arquivo proibido no diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          forbidden=$(git diff --name-only --diff-filter=AM "$BASE" "$HEAD" \
+            | grep -E '(^|/)(terraform\.tfstate(\.backup)?|[^/]*\.tfvars|\.env|[^/]*\.pem|id_rsa[^/]*)$' || true)
+          if [[ -n "$forbidden" ]]; then
+            echo "::error::Arquivos que nunca devem ser versionados:"; echo "$forbidden"; exit 1
+          fi
+          echo "nenhum arquivo proibido"

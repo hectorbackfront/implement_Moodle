@@ -1,0 +1,8 @@
+node_modules
+coverage
+tests
+npm-debug.log
+.env
+Dockerfile
+.dockerignore
+eslint.config.js

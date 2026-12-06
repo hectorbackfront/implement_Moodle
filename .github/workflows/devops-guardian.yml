@@ -1,0 +1,72 @@
+# DevOps Guardian (Aula 14): revisa o diff do PR e publica a análise como
+# comentário. Tenta o Bedrock com os secrets AWS_*; sem acesso (Learner Lab),
+# usa as regras locais. Risco "high" falha o check.
+# TODO: Trocar as chaves estáticas por OIDC numa conta AWS comum
+
+name: DevOps Guardian
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  review:
+    name: Revisão do Guardian
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout com histórico
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar boto3
+        run: pip install boto3
+
+      - name: Gerar diff do PR
+        run: git diff "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}" > pr.diff
+
+      # Credenciais vencidas não derrubam o job: o agente cai no modo regras
+      - name: Rodar o Guardian
+        id: guardian
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          set +e
+          python -m agent.guardian review --diff pr.diff --out guardian.md
+          echo "exit=$?" >> "$GITHUB_OUTPUT"
+          cat guardian.md >> "$GITHUB_STEP_SUMMARY"
+
+      # Edita o comentário anterior do Guardian em vez de criar um novo a cada push
+      - name: Publicar comentário no PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const body = fs.readFileSync('guardian.md', 'utf8');
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const previous = comments.find(c => c.body.startsWith('## 🛡️ DevOps Guardian'));
+            if (previous) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }
+
+      - name: Falhar se o risco for alto
+        if: steps.guardian.outputs.exit != '0'
+        run: |
+          echo "::error::DevOps Guardian encontrou risco alto (ver comentário no PR)"
+          exit 1

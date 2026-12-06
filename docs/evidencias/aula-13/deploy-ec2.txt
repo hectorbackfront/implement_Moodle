@@ -1,0 +1,12 @@
+== 1) build 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139
+== 2) push no ECR
+018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139
+== 3) deploy na EC2 54.196.14.249
+WARNING! Your password will be stored unencrypted in /root/.docker/config.json.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/engine/reference/commandline/login/#credentials-store
+
+[2026-12-06T16:25:39Z] DEPLOY iniciado: 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139 -> 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139 (rollback para: 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139)
+  … aguardando http://127.0.0.1:3001/health (HTTP 000)
+[2026-12-06T16:25:48Z] DEPLOY OK: 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139 saudável em http://127.0.0.1:3001/health
+== notifier publicado: 018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139

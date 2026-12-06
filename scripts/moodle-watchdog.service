@@ -1,0 +1,12 @@
+# Instalação na EC2 (uma vez):
+#   sudo install -m 755 watchdog.sh /opt/moodle/watchdog.sh
+#   sudo cp moodle-watchdog.service moodle-watchdog.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now moodle-watchdog.timer
+[Unit]
+Description=Religa os conteineres do Moodle e do notifier se estiverem parados
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/moodle/watchdog.sh /opt/moodle /opt/notifier

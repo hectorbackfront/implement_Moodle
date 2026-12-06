@@ -1,0 +1,13 @@
+--- notifier rodando:
+018963387353.dkr.ecr.us-east-1.amazonaws.com/moodle-notifier:608e139 Up 13 seconds (health: starting)
+notifier-notifier-1 mem=33.24MiB / 128MiB
+moodle-moodle-1 mem=120.7MiB / 911.8MiB
+--- /status (notifier verificando o Moodle):
+{"service":"moodle-notifier","moodle":{"configured":true,"up":true,"httpStatus":200,"latencyMs":240,"message":"Moodle respondendo"}}
+--- redeploy do Moodle 4.5 com NOTIFY_URL:
+[2026-12-06T16:26:01Z] DEPLOY iniciado: oksigenia/moodle:4.5 -> oksigenia/moodle:4.5 (rollback para: oksigenia/moodle:4.5)
+[2026-12-06T16:26:02Z] DEPLOY OK: oksigenia/moodle:4.5 saudável em http://54.196.14.249/login/index.php
+--- eventos recebidos pelo notifier:
+{"total":2,"events":[{"id":2,"type":"DEPLOY_OK","source":"deploy.sh","severity":"INFO","message":"oksigenia/moodle:4.5 saudavel","metadata":{"image":"oksigenia/moodle:4.5"},"receivedAt":"2026-12-06T16:26:02.761Z"},{"id":1,"type":"DEPLOY_STARTED","source":"deploy.sh","severity":"INFO","message":"deploy de oksigenia/moodle:4.5 iniciado","metadata":{"from":"oksigenia/moodle:4.5","to":"oksigenia/moodle:4.5"},"receivedAt":"2026-12-06T16:26:01.260Z"}]}
+--- resumo:
+{"totalEvents":2,"byType":{"DEPLOY_STARTED":1,"DEPLOY_OK":1,"DEPLOY_FAILED":0,"ROLLBACK_OK":0,"ROLLBACK_FAILED":0,"ALERT":0,"WWWROOT_CHANGED":0},"changeFailureRate":0,"meanTimeToRecoverySeconds":null,"lastDeploy":{"id":2,"type":"DEPLOY_OK","source":"deploy.sh","severity":"INFO","message":"oksigenia/moodle:4.5 saudavel","metadata":{"image":"oksigenia/moodle:4.5"},"receivedAt":"2026-12-06T16:26:02.761Z"},"lastRollback":null,"openAlerts":0}

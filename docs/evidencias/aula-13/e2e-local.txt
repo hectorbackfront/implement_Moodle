@@ -1,0 +1,25 @@
+== build da imagem do notifier
+== 1) subindo Moodle simulado + notifier
+  ✓ notifier /health (healthy)
+  ✓ notifier enxerga o Moodle (/status) (True)
+== 2) deploy de versão boa
+== 3) deploy de versão quebrada (httpd) -> rollback
+  ✓ deploy.sh saiu com 1 (falhou e restaurou) (1)
+== 4) o notifier recebeu a cadeia de eventos
+  ✓ DEPLOY_STARTED (2)
+  ✓ DEPLOY_OK (1)
+  ✓ DEPLOY_FAILED (1)
+  ✓ ROLLBACK_OK (1)
+  ✓ change failure rate (0.5)
+  MTTR registrado pelo notifier: 3s
+  ✓ POST sem token é recusado (401)
+== 5) Moodle fora do ar -> /status do notifier
+  ✓ /status responde 503 (503)
+  ✓ /health continua 200 (o notifier não cai junto) (200)
+== eventos registrados (mais novo primeiro):
+  #5 ROLLBACK_OK     P2   servico restaurado em nginx:1.28-alpine
+  #4 DEPLOY_FAILED   P2   httpd:2.4-alpine nao passou no health check
+  #3 DEPLOY_STARTED  INFO deploy de httpd:2.4-alpine iniciado
+  #2 DEPLOY_OK       INFO nginx:1.28-alpine saudavel
+  #1 DEPLOY_STARTED  INFO deploy de nginx:1.28-alpine iniciado
+E2E PASSOU

@@ -1,0 +1,42 @@
+== 1) versão inicial (v1 = nginx:1.27-alpine)
+== 2) deploy de uma versão boa (v2 = nginx:1.28-alpine)
+[2026-12-06T16:08:04Z] DEPLOY iniciado: nginx:1.27-alpine -> nginx:1.28-alpine (rollback para: nginx:1.27-alpine)
+[2026-12-06T16:08:06Z] DEPLOY OK: nginx:1.28-alpine saudável em http://localhost:18080
+== 3) deploy de uma versão quebrada (v3 = httpd:2.4-alpine, não serve o Moodle)
+[2026-12-06T16:08:06Z] DEPLOY iniciado: nginx:1.28-alpine -> httpd:2.4-alpine (rollback para: nginx:1.28-alpine)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+  … aguardando http://localhost:18080 (HTTP 200)
+[2026-12-06T16:08:28Z] DEPLOY FALHOU: httpd:2.4-alpine não ficou saudável (imagem rodando: httpd:2.4-alpine)
+[2026-12-06T16:08:28Z] ROLLBACK iniciado -> nginx:1.28-alpine
+[2026-12-06T16:08:36Z] ROLLBACK OK: serviço restaurado em nginx:1.28-alpine | MTTR=8s
+== resultado: exit 1, imagem rodando agora: nginx:1.28-alpine
+PASSOU (cenário 3): versão quebrada revertida automaticamente
+== 4) deploy de uma tag que não existe (nginx:9.9-nao-existe)
+[2026-12-06T16:08:36Z] DEPLOY iniciado: nginx:1.28-alpine -> nginx:9.9-nao-existe (rollback para: nginx:1.28-alpine)
+[2026-12-06T16:08:37Z] aviso: pull de nginx:9.9-nao-existe falhou, tentando imagem local
+[2026-12-06T16:08:38Z] aviso: docker compose up falhou para nginx:9.9-nao-existe
+  ✗ rodando 'nginx:1.28-alpine', esperado 'nginx:9.9-nao-existe'
+[2026-12-06T16:08:39Z] DEPLOY FALHOU: nginx:9.9-nao-existe não ficou saudável (imagem rodando: nginx:1.28-alpine)
+[2026-12-06T16:08:39Z] ROLLBACK iniciado -> nginx:1.28-alpine
+[2026-12-06T16:08:40Z] ROLLBACK OK: serviço restaurado em nginx:1.28-alpine | MTTR=1s
+== resultado: exit 1, imagem rodando agora: nginx:1.28-alpine
+PASSOU (cenário 4): tag inexistente detectada, sem falso 'DEPLOY OK'
+== histórico final:
+[2026-12-06T16:08:04Z] DEPLOY iniciado: nginx:1.27-alpine -> nginx:1.28-alpine (rollback para: nginx:1.27-alpine)
+[2026-12-06T16:08:06Z] DEPLOY OK: nginx:1.28-alpine saudável em http://localhost:18080
+[2026-12-06T16:08:06Z] DEPLOY iniciado: nginx:1.28-alpine -> httpd:2.4-alpine (rollback para: nginx:1.28-alpine)
+[2026-12-06T16:08:28Z] DEPLOY FALHOU: httpd:2.4-alpine não ficou saudável (imagem rodando: httpd:2.4-alpine)
+[2026-12-06T16:08:28Z] ROLLBACK iniciado -> nginx:1.28-alpine
+[2026-12-06T16:08:36Z] ROLLBACK OK: serviço restaurado em nginx:1.28-alpine | MTTR=8s
+[2026-12-06T16:08:36Z] DEPLOY iniciado: nginx:1.28-alpine -> nginx:9.9-nao-existe (rollback para: nginx:1.28-alpine)
+[2026-12-06T16:08:39Z] DEPLOY FALHOU: nginx:9.9-nao-existe não ficou saudável (imagem rodando: nginx:1.28-alpine)
+[2026-12-06T16:08:39Z] ROLLBACK iniciado -> nginx:1.28-alpine
+[2026-12-06T16:08:40Z] ROLLBACK OK: serviço restaurado em nginx:1.28-alpine | MTTR=1s
