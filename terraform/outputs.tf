@@ -1,3 +1,4 @@
+# Teste do comentário do terraform plan na PR
 # TODO: Após terraform apply, use estes outputs para acessar os recursos criados
 
 output "vpc_id" {
