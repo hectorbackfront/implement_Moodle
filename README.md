@@ -140,6 +140,22 @@ Para a sequência completa de comandos (`init`, `plan`, `apply`, `destroy`) e ex
 
 
 
+### Como aplicar e obter a URL
+
+```bash
+cd terraform
+export TF_VAR_ssh_allowed_cidr="SEU_IP/32"
+export TF_VAR_public_key="$(cat ~/.ssh/id_rsa.pub)"
+export TF_VAR_db_password="SUA_SENHA"
+terraform init
+terraform plan
+terraform apply
+terraform output   # veja moodle_public_dns e acesse http://<moodle_public_dns>
+terraform destroy  # ao terminar, para não gastar créditos do Lab
+```
+
+
+
 ## CI/CD
 
 O repositório inclui pipelines de GitHub Actions em `.github/workflows/`:
@@ -148,7 +164,7 @@ O repositório inclui pipelines de GitHub Actions em `.github/workflows/`:
 |---|---|---|
 | [`terraform-validate.yml`](.github/workflows/terraform-validate.yml) | `push` / `pull_request` em `main` | Executa `terraform fmt -check` e `terraform validate` (falha listando arquivos com problemas de formatação) |
 | [`docker-lint.yml`](.github/workflows/docker-lint.yml) | `push` / `pull_request` em `main` | Executa `hadolint` no `docker/Dockerfile` |
-| [`terraform-plan.yml`](.github/workflows/terraform-plan.yml) | `workflow_dispatch` | **Stub** com `# TODO:` — você implementa o `terraform plan` configurando os secrets `AWS_ACCESS_KEY_ID` e `AWS_SECRET_ACCESS_KEY` |
+| [`terraform-plan.yml`](.github/workflows/terraform-plan.yml) | `pull_request` em `main` e `workflow_dispatch` | Executa `init`, `validate` e `plan` e comenta o resultado na PR (requer os secrets `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` e `AWS_SESSION_TOKEN`) |
 | [`health-check.yml`](.github/workflows/health-check.yml) | `workflow_dispatch` (input `moodle_url`) | Torna `health-check.sh` executável e o roda contra a URL informada |
 
 > Cada step dos workflows contém um comentário explicativo descrevendo o que a etapa faz.
